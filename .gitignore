@@ -1,0 +1,11 @@
+# Local Windows / OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+
+# Local Windows helper scripts (keep public web app clean)
+start_local_server.ps1
+deploy_github_pages.ps1
+更新を反映.bat

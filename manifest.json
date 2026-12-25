@@ -1,0 +1,26 @@
+{
+  "name": "ORBIT LEX — 材料・宇宙×論文×TOEIC 瞬発英語",
+  "short_name": "ORBIT LEX",
+  "description": "理工学部・材料系・宇宙分野志望向けの単語瞬発力・類義語・文章構築・TOEICトレーニングゲーム",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#070c17",
+  "theme_color": "#070c17",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

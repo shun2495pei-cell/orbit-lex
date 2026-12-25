@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070c17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ORBIT LEX" />
+  <title>ORBIT LEX — 材料・宇宙×論文×TOEIC 瞬発英語トレーニング</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <!-- Top Navigation & Telemetry Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHome" role="button" tabindex="0" title="ダッシュボードへ戻る">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="28" height="28">
+            <circle cx="18" cy="18" r="14" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3" opacity="0.55" />
+            <ellipse cx="18" cy="18" rx="15" ry="6.5" transform="rotate(-28 18 18)" fill="none" stroke="#38bdf8" stroke-width="2.2" />
+            <circle cx="18" cy="18" r="4" fill="#38bdf8" />
+            <circle cx="29" cy="11" r="2.6" fill="#34d399" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">ORBIT LEX</div>
+          <div class="brand-sub">MATERIALS × SPACE × TOEIC</div>
+        </div>
+      </div>
+
+      <nav class="main-nav" id="mainNav" aria-label="メインナビゲーション">
+        <button class="nav-btn active" data-view="dashboard">ホーム</button>
+        <button class="nav-btn" data-view="sprint">瞬発スプリント</button>
+        <button class="nav-btn" data-view="synonym">類義語アリーナ</button>
+        <button class="nav-btn" data-view="sentence">文章ビルダー</button>
+        <button class="nav-btn" data-view="part5">TOEIC Part 5</button>
+        <button class="nav-btn" data-view="lexicon">単語図鑑・追加</button>
+      </nav>
+
+      <div class="hud-pills">
+        <div class="hud-pill streak-pill" title="連続学習日数">
+          <span class="hud-icon">🔥</span>
+          <span id="hudStreak">0</span><span class="hud-unit">日</span>
+        </div>
+        <div class="hud-pill xp-pill" title="現在のランクとXP">
+          <span class="hud-badge" id="hudLevel">Lv.1</span>
+          <span id="hudXp">0</span><span class="hud-unit">XP</span>
+        </div>
+        <button class="icon-btn" id="btnToggleAudio" title="効果音 ON/OFF">🔊</button>
+        <button class="icon-btn" id="btnOpenSettings" title="設定・バックアップ">⚙️</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main class="container" id="appRoot">
+    <!-- Dynamic Views Rendered Here -->
+  </main>
+
+  <!-- Settings & Backup Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsTitle">設定 & データ管理</h2>
+        <button class="icon-btn" id="btnCloseSettings" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">効果音（コンボ・正解音）</div>
+            <div class="setting-desc">回答時のフィードバック音を再生します</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setSfx" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">英語音声の自動読み上げ</div>
+            <div class="setting-desc">問題出題時・正解時に自動で発音します</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setAutoSpeak" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">音声読み上げ速度</div>
+            <div class="setting-desc">聞き取りやすさに合わせて調整できます</div>
+          </div>
+          <div class="seg-group" id="setSpeechRate">
+            <button class="seg-btn" data-rate="0.85">0.85x</button>
+            <button class="seg-btn" data-rate="1">1.0x</button>
+            <button class="seg-btn" data-rate="1.15">1.15x</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">1日の目標問題数</div>
+            <div class="setting-desc">ダッシュボードの目標ゲージに反映されます</div>
+          </div>
+          <div class="seg-group" id="setDailyGoal">
+            <button class="seg-btn" data-goal="15">15問</button>
+            <button class="seg-btn" data-goal="25">25問</button>
+            <button class="seg-btn" data-goal="40">40問</button>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="backup-section">
+          <h3>進捗データのバックアップ（PC ↔ スマホ移行対応）</h3>
+          <p class="muted-text">学習履歴・反応速度・マイ単語はブラウザ内に自動保存されます。JSONで保存しておくと安心です。</p>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="btnExportData">📥 JSONエクスポート</button>
+            <label class="btn btn-secondary file-label">
+              📤 JSONインポート
+              <input type="file" id="inputImportData" accept=".json" class="sr-only" />
+            </label>
+          </div>
+          <div class="danger-zone">
+            <button class="btn btn-danger-ghost" id="btnResetProgress">学習記録をリセット（マイ単語は保持）</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Zero-Dependency Classic Scripts (works via file:// double-click AND http://!) -->
+  <script src="js/data/vocab.js"></script>
+  <script src="js/data/synonyms.js"></script>
+  <script src="js/data/sentences.js"></script>
+  <script src="js/data/part5.js"></script>
+  <script src="js/srs.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
