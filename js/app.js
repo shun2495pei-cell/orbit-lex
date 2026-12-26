@@ -52,6 +52,14 @@
     tab: "browse" // browse, add
   };
 
+  const liveConfig = {
+    sceneId: "cafe",
+    level: "gentle",       // gentle, standard, realistic
+    feedbackStyle: "flow", // flow, gentle_recast
+    speed: 0.9,            // 0.8, 0.9, 1.0
+    hidePartnerText: false
+  };
+
   /* -------------------- Utilities -------------------- */
   function esc(str) {
     return String(str == null ? "" : str)
@@ -143,6 +151,42 @@
       }
     }
     return (2 * dp[b.length]) / (a.length + b.length);
+  }
+
+  function buildEverydayLivePrompt(scene, cfg, focusTurns) {
+    const sc = scene || (window.ORBIT_LEX.CONVERSATION_SCENES && window.ORBIT_LEX.CONVERSATION_SCENES[0]);
+    const level = (cfg && cfg.level) || "gentle";
+    const feedback = (cfg && cfg.feedbackStyle) || "flow";
+    const phrases = (focusTurns && focusTurns.length ? focusTurns : (sc ? sc.turns : [])).slice(0, 6);
+
+    const levelRules = level === "gentle"
+      ? "Use simple, everyday English (around CEFR A2 / junior-high level). Speak slowly and clearly. Keep EVERY reply very short (1-2 short sentences max). Avoid difficult vocabulary, slang, or long explanations."
+      : (level === "realistic"
+        ? "Use natural everyday spoken English at a comfortable real-world pace. Keep replies concise (2-3 sentences) and include realistic follow-up questions."
+        : "Use clear, natural everyday English (around CEFR B1). Speak at a slightly relaxed pace and keep each reply short (1-2 sentences).");
+
+    const feedbackRules = feedback === "gentle_recast"
+      ? "After I reply, respond naturally in character first (1 short sentence). If my English can sound more natural, add just ONE very short, warm tip like 'Tip: You can also say ...' — never lecture or correct every small mistake."
+      : "Keep the roleplay flowing naturally like a real conversation without interrupting to correct my grammar. Only give a tiny hint if I get completely stuck or ask for help. When I say 'wrap up' or after about 6-8 exchanges, pause the roleplay and give me 3 short encouraging takeaways: (1) one thing I did well, and (2) two useful everyday phrases I can use next time.";
+
+    const phraseLines = phrases.map(function (t, i) {
+      return (i + 1) + ". \"" + t.answerEn + "\" (" + t.keyChunk + ")";
+    }).join("\n");
+
+    return (
+      "Let's do a relaxed everyday English conversation roleplay for traveling and living abroad.\n" +
+      "Your role: " + (sc ? sc.partnerRole : "friendly everyday conversation partner") + "\n" +
+      "Situation: " + (sc ? sc.situationEn : "Everyday casual conversation abroad") + "\n\n" +
+      "Speaking style & pacing:\n" +
+      "- " + levelRules + "\n" +
+      "- I am a Japanese learner building everyday speaking confidence first. Please be warm, patient, and encouraging.\n" +
+      "- If I pause while thinking, wait patiently and do not rush me. Short or imperfect English is totally fine.\n" +
+      "- If I say 'Sorry, could you say that again?' or 'More slowly, please', repeat gently using simpler words.\n" +
+      "- " + feedbackRules + "\n\n" +
+      "Phrases I just warmed up with (naturally create moments where I can try using some of them, without forcing all of them):\n" +
+      phraseLines + "\n\n" +
+      "Please start the roleplay right now with one short, friendly opening line (for example: \"" + (sc ? sc.openingLine : "Hi there! How is your day going?") + "\")."
+    );
   }
 
   function buildGeminiLivePrompt(targetWords, trackLabel) {
@@ -238,6 +282,7 @@
 
     switch (view) {
       case "dashboard": renderDashboard(); break;
+      case "live": renderLiveHub(); break;
       case "sprint": renderSprintSetup(); break;
       case "synonym": renderSynonymSetup(); break;
       case "sentence": renderSentenceSetup(); break;
@@ -320,27 +365,29 @@
     const dailyPct = Math.min(100, Math.round((st.dailyCount / st.dailyGoal) * 100));
     const avgSecStr = radar.avgReactionMs ? (radar.avgReactionMs / 1000).toFixed(2) + "秒" : "--";
 
+    const scenes = window.ORBIT_LEX.CONVERSATION_SCENES || [];
+    const activeScene = scenes.find(function (s) { return s.id === liveConfig.sceneId; }) || scenes[0];
+
     appRoot.innerHTML =
       '<div class="stack-lg">' +
-        // Hero: Gemini Live 2-Min Warmup
+        // Hero: Everyday & Travel Gemini Live Conversation Warmup
         '<section class="card hero-card">' +
-          '<div>' +
-            '<div class="hero-eyebrow">⚡ GEMINI LIVE PRE-FLIGHT WARMUP</div>' +
-            '<h1 class="hero-title">英会話の直前に、2分で「日→英の瞬発回路」を起動。</h1>' +
-            '<p class="hero-desc">日本語を見た瞬間に英語を引き出す高速アウトプット演習です。材料工学・宇宙分野・TOEIC頻出語を音と一緒に回してから Gemini Live に入ると、言葉の詰まりが激減します。</p>' +
+          '<div style="flex:1;min-width:260px;">' +
+            '<div class="hero-eyebrow">💬 GEMINI LIVE 日常・海外会話ウォームアップ</div>' +
+            '<h1 class="hero-title">Gemini Live の直前に、2分で「聞いて返す口慣らし」。</h1>' +
+            '<p class="hero-desc">専門英語の前に、まずは海外で普通に会話できる土台づくり。制限時間なしで「相手の英語を聞く → 短い定番フレーズを声に出す」を6ターン回してから、やさしい設定のロールプレイ用プロンプトで Gemini Live に入れます。</p>' +
           '</div>' +
           '<div class="hero-actions">' +
-            '<div class="seg-group" id="warmupTrackGroup">' +
-              '<button class="seg-btn active" data-wtrack="all">総合</button>' +
-              '<button class="seg-btn" data-wtrack="academic">論文・学術</button>' +
-              '<button class="seg-btn" data-wtrack="materials">材料・宇宙</button>' +
-              '<button class="seg-btn" data-wtrack="core">基礎コア</button>' +
-              '<button class="seg-btn" data-wtrack="toeic">TOEIC</button>' +
+            '<div class="seg-group" id="heroSceneGroup">' +
+              scenes.map(function (sc) {
+                return '<button class="seg-btn' + (activeScene && sc.id === activeScene.id ? ' active' : '') + '" data-scene="' + esc(sc.id) + '">' + sc.icon + ' ' + esc(sc.shortTitle) + '</button>';
+              }).join("") +
             '</div>' +
             '<div class="btn-row">' +
-              '<button class="btn btn-emerald" id="btnStartWarmup">🚀 2分ウォームアップ開始（10問・日→英）</button>' +
-              '<button class="btn btn-secondary" id="btnCopyLivePrompt" title="要復習・弱点単語を組み込んだGemini Live練習プロンプトをコピー">📋 Gemini Live 弱点プロンプト</button>' +
+              '<button class="btn btn-emerald" id="btnStartLiveWarmup">🎙️ 2分会話ウォームアップ（聞く→話す）</button>' +
+              '<button class="btn btn-secondary" id="btnCopyEverydayPrompt" title="選んだシーンのやさしい日常ロールプレイ用プロンプトをコピー">📋 Gemini Live プロンプトコピー</button>' +
             '</div>' +
+            '<div class="muted-text" style="font-size:0.78rem;">🛟 詰まったときの聞き返しフレーズ集・難易度調整は <button class="inline-link-btn" id="btnOpenLiveHub">会話ウォームアップ画面</button> にあります</div>' +
           '</div>' +
         '</section>' +
 
@@ -390,18 +437,18 @@
           '</div>' +
 
           '<div class="card stack-md">' +
-            '<h2 style="margin:0;font-size:1.05rem;">🎯 おすすめ学習ルーティン（1日15分）</h2>' +
+            '<h2 style="margin:0;font-size:1.05rem;">🎯 おすすめ学習ルーティン（まず会話 → 次に専門英語）</h2>' +
             '<div class="detail-box">' +
-              '<div class="detail-label">STEP 1（3分）基礎と専門の瞬発化</div>' +
-              '「瞬発スプリント（日→英）」で要復習SRSを消化。思い出すのが遅かった単語は自動で優先再出題されます。' +
+              '<div class="detail-label">STEP 1（2〜3分）日常・海外会話ウォームアップ</div>' +
+              '上のシーンから1つ選んで「聞く→口に出す」を6ターン。聞き返しフレーズを確認してから、やさしいプロンプトで Gemini Live へ入ります。' +
             '</div>' +
             '<div class="detail-box">' +
-              '<div class="detail-label">STEP 2（5分）類義語と文章の型を定着</div>' +
-              '「類義語アリーナ」で TOEIC・論文の言い換えを整理し、「文章ビルダー」で材料・実験の頻出構文を組み立てます。' +
+              '<div class="detail-label">STEP 2（5分）Gemini Live で日常ロールプレイ</div>' +
+              '完璧な文法は不要！短い英語でやり取りし、聞き取れなければ <code>Sorry, could you say that again?</code> を使って会話を続けます。' +
             '</div>' +
             '<div class="detail-box">' +
-              '<div class="detail-label">STEP 3（5分〜）Gemini Live で実戦出力</div>' +
-              '上の「2分ウォームアップ」を回してから Gemini Live を開くと、覚えたての単語を会話で即座に試せます。' +
+              '<div class="detail-label">STEP 3（5分）語彙・構文の底上げ（TOEIC・材料宇宙）</div>' +
+              'スキマ時間に「瞬発スプリント」「類義語アリーナ」「文章ビルダー」を少しずつ進めて、将来の専門英語への土台を広げます。' +
             '</div>' +
           '</div>' +
         '</section>' +
@@ -438,41 +485,39 @@
         '</section>' +
       '</div>';
 
-    // Warmup track toggle
-    let warmupTrack = "all";
-    document.querySelectorAll("#warmupTrackGroup .seg-btn").forEach(function (btn) {
+    // Everyday Hero Scene Selector
+    document.querySelectorAll("#heroSceneGroup .seg-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        document.querySelectorAll("#warmupTrackGroup .seg-btn").forEach(function (b) { b.classList.remove("active"); });
+        document.querySelectorAll("#heroSceneGroup .seg-btn").forEach(function (b) { b.classList.remove("active"); });
         btn.classList.add("active");
-        warmupTrack = btn.dataset.wtrack;
+        liveConfig.sceneId = btn.dataset.scene;
       });
     });
 
-    document.getElementById("btnStartWarmup").addEventListener("click", function () {
+    document.getElementById("btnStartLiveWarmup").addEventListener("click", function () {
       Audio.playClick();
-      currentView = "sprint";
+      const targetScene = scenes.find(function (s) { return s.id === liveConfig.sceneId; }) || scenes[0];
+      currentView = "live";
       document.querySelectorAll("#mainNav .nav-btn").forEach(function (b) {
-        b.classList.toggle("active", b.dataset.view === "sprint");
+        b.classList.toggle("active", b.dataset.view === "live");
       });
-      startSprintSession({
-        track: warmupTrack,
-        direction: "ja2en",
-        inputMode: "choice",
-        timerSec: 4,
-        count: 10,
-        focusMode: "warmup",
-        title: "Gemini Live 2分ウォームアップ"
-      });
+      if (targetScene) {
+        startConversationWarmup(targetScene);
+      } else {
+        renderLiveHub();
+      }
     });
 
-    document.getElementById("btnCopyLivePrompt").addEventListener("click", function () {
+    document.getElementById("btnCopyEverydayPrompt").addEventListener("click", function () {
       Audio.playClick();
-      const pool = warmupTrack === "all"
-        ? words
-        : words.filter(function (w) { return w.track === warmupTrack; });
-      const targetQueue = SRS.buildQueue(pool, st.srs, Math.min(8, pool.length), "review");
-      const prompt = buildGeminiLivePrompt(targetQueue, TRACK_LABELS[warmupTrack] || warmupTrack);
-      copyTextToClipboard(prompt, "📋 弱点 " + targetQueue.length + " 語の Gemini Live 練習プロンプトをコピーしました！");
+      const targetScene = scenes.find(function (s) { return s.id === liveConfig.sceneId; }) || scenes[0];
+      const prompt = buildEverydayLivePrompt(targetScene, liveConfig, targetScene ? targetScene.turns : []);
+      copyTextToClipboard(prompt, "📋 「" + (targetScene ? targetScene.title : "日常会話") + "」の Gemini Live プロンプトをコピーしました！");
+    });
+
+    document.getElementById("btnOpenLiveHub").addEventListener("click", function () {
+      Audio.playClick();
+      navigate("live");
     });
 
     bindActivate(document.getElementById("kpiDueCard"), function () {
@@ -508,6 +553,641 @@
         '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;background:' + color + '"></div></div>' +
       '</div>'
     );
+  }
+
+  /* ========================================================================
+     VIEW 1.5: GEMINI LIVE 日常・海外会話ウォームアップ (CONVERSATION WARMUP)
+     ======================================================================== */
+  function normalizePhraseWords(str) {
+    return String(str || "")
+      .toLowerCase()
+      .replace(/[.,!?;:"'()\[\]]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .split(" ")
+      .filter(Boolean);
+  }
+
+  function evaluateSpokenPhrase(spokenRaw, targetEn, easyAlt) {
+    const spokenTokens = normalizePhraseWords(spokenRaw);
+    if (!spokenTokens.length) return { tier: "try", score: 0 };
+    const candidates = [targetEn, easyAlt].filter(Boolean);
+    let best = 0;
+    for (let i = 0; i < candidates.length; i++) {
+      const refTokens = normalizePhraseWords(candidates[i]);
+      const seqScore = orderedSimilarity(spokenTokens, refTokens);
+      const refSet = {};
+      refTokens.forEach(function (w) { refSet[w] = true; });
+      const hits = spokenTokens.filter(function (w) { return refSet[w]; }).length;
+      const overlap = hits / Math.max(1, Math.min(refTokens.length, spokenTokens.length));
+      const combined = Math.max(seqScore, overlap * 0.85);
+      if (combined > best) best = combined;
+    }
+    if (best >= 0.72) return { tier: "great", score: best };
+    if (best >= 0.42) return { tier: "good", score: best };
+    return { tier: "try", score: best };
+  }
+
+  function renderRescueCardsHtml() {
+    const rescues = window.ORBIT_LEX.RESCUE_PHRASES || [];
+    return (
+      '<div class="rescue-grid">' +
+        rescues.map(function (r) {
+          return (
+            '<div class="rescue-card">' +
+              '<div class="rescue-top">' +
+                '<div class="rescue-en">' + esc(r.en) + '</div>' +
+                '<button class="btn btn-secondary btn-sm btn-rescue-speak" data-speak="' + esc(r.en.replace(/___/g, "this")) + '" title="発音を聞く">🔊</button>' +
+              '</div>' +
+              '<div class="rescue-ja">' + esc(r.ja) + '</div>' +
+              '<div class="rescue-meta">' +
+                '<span class="rescue-when">' + esc(r.when) + '</span>' +
+                '<span class="rescue-easy">超シンプル: ' + esc(r.easy) + '</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("") +
+      '</div>'
+    );
+  }
+
+  function bindRescueSpeakButtons() {
+    document.querySelectorAll(".btn-rescue-speak").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        Audio.speak(btn.dataset.speak, liveConfig.speed);
+      });
+    });
+  }
+
+  function renderLiveHub() {
+    clearRuntimeHooks();
+    const scenes = window.ORBIT_LEX.CONVERSATION_SCENES || [];
+    const activeScene = scenes.find(function (s) { return s.id === liveConfig.sceneId; }) || scenes[0];
+    if (!activeScene) {
+      appRoot.innerHTML = '<div class="card">会話データが読み込めませんでした。</div>';
+      return;
+    }
+
+    const previewPrompt = buildEverydayLivePrompt(activeScene, liveConfig, activeScene.turns);
+
+    appRoot.innerHTML =
+      '<div class="stack-lg">' +
+        '<section class="card stack-md">' +
+          '<div>' +
+            '<span class="badge badge-reflex">GEMINI LIVE // 日常・海外会話ウォームアップ</span>' +
+            '<h1 style="margin:8px 0 4px;font-size:1.45rem;">💬 シーン別・聞く→話すウォームアップ</h1>' +
+            '<p class="muted-text">焦るタイマーはなし！まずは海外でよく使う6つの定番シーンから1つ選び、2分だけ「相手の英語を聞いて短いフレーズを口に出す」練習をしてから、やさしい設定の Gemini Live ロールプレイへ進みます。</p>' +
+          '</div>' +
+
+          '<div class="scene-grid" id="liveSceneGrid">' +
+            scenes.map(function (sc) {
+              const isSelected = sc.id === activeScene.id;
+              return (
+                '<button class="scene-card' + (isSelected ? ' active' : '') + '" data-scene-id="' + esc(sc.id) + '">' +
+                  '<div class="scene-card-head">' +
+                    '<span class="scene-icon">' + sc.icon + '</span>' +
+                    '<span class="badge badge-new">' + sc.turns.length + 'ターン・約2分</span>' +
+                  '</div>' +
+                  '<div class="scene-title">' + esc(sc.title) + '</div>' +
+                  '<div class="scene-sub">' + esc(sc.subtitle) + '</div>' +
+                '</button>'
+              );
+            }).join("") +
+          '</div>' +
+
+          '<div class="grid-3">' +
+            '<div class="detail-box">' +
+              '<div class="detail-label">1. ウォームアップ音声スピード</div>' +
+              '<div class="seg-group" id="liveSpeedGroup">' +
+                segBtn("0.8", "0.8x ゆっくり", String(liveConfig.speed)) +
+                segBtn("0.9", "0.9x やさしめ", String(liveConfig.speed)) +
+                segBtn("1", "1.0x 標準", String(liveConfig.speed)) +
+              '</div>' +
+            '</div>' +
+
+            '<div class="detail-box">' +
+              '<div class="detail-label">2. Gemini Live の英語レベル</div>' +
+              '<div class="seg-group" id="liveLevelGroup">' +
+                segBtn("gentle", "🌱 やさしめ", liveConfig.level) +
+                segBtn("standard", "🌿 ふつう", liveConfig.level) +
+                segBtn("realistic", "✈️ 海外リアル", liveConfig.level) +
+              '</div>' +
+            '</div>' +
+
+            '<div class="detail-box">' +
+              '<div class="detail-label">3. Gemini Live の添削スタイル</div>' +
+              '<div class="seg-group" id="liveFeedbackGroup">' +
+                segBtn("flow", "💬 会話優先（最後に助言）", liveConfig.feedbackStyle) +
+                segBtn("gentle_recast", "✏️ 毎ターン一言", liveConfig.feedbackStyle) +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="detail-box" style="border-color:rgba(52,211,153,0.32);">' +
+            '<div class="detail-label">選択中：' + activeScene.icon + ' ' + esc(activeScene.title) + '</div>' +
+            '<div style="font-size:0.88rem;color:var(--text-sub);margin-bottom:10px;">' + esc(activeScene.situationJa) + '</div>' +
+            '<div class="btn-row">' +
+              '<button class="btn btn-emerald" id="btnLaunchConversation">🎙️ このシーンで2分ウォームアップ開始（全' + activeScene.turns.length + 'ターン）</button>' +
+              '<button class="btn btn-primary" id="btnCopyScenePrompt">📋 このシーンの Gemini Live プロンプトをコピー</button>' +
+              '<button class="btn btn-ghost btn-sm" id="btnTogglePromptPreview">👁️ プロンプト内容を見る</button>' +
+            '</div>' +
+            '<pre class="prompt-preview hidden" id="livePromptPreview">' + esc(previewPrompt) + '</pre>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="card stack-md">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">' +
+            '<div>' +
+              '<h2 style="margin:0 0 4px;font-size:1.1rem;">🛟 Gemini Live 中に詰まったときのお助けフレーズ（タップで発音）</h2>' +
+              '<p class="muted-text">聞き取れない・言葉が出ないときは、この画面を見ながらそのまま声に出すだけで会話がつながります。</p>' +
+            '</div>' +
+          '</div>' +
+          renderRescueCardsHtml() +
+        '</section>' +
+      '</div>';
+
+    bindRescueSpeakButtons();
+
+    document.querySelectorAll("#liveSceneGrid .scene-card").forEach(function (card) {
+      card.addEventListener("click", function () {
+        Audio.playClick();
+        liveConfig.sceneId = card.dataset.sceneId;
+        renderLiveHub();
+      });
+    });
+
+    document.querySelectorAll("#liveSpeedGroup .seg-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        liveConfig.speed = Number(btn.dataset.val);
+        renderLiveHub();
+        Audio.speak("Could I get an iced latte to go, please?", liveConfig.speed);
+      });
+    });
+
+    document.querySelectorAll("#liveLevelGroup .seg-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        liveConfig.level = btn.dataset.val;
+        renderLiveHub();
+      });
+    });
+
+    document.querySelectorAll("#liveFeedbackGroup .seg-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        liveConfig.feedbackStyle = btn.dataset.val;
+        renderLiveHub();
+      });
+    });
+
+    document.getElementById("btnLaunchConversation").addEventListener("click", function () {
+      Audio.playClick();
+      startConversationWarmup(activeScene);
+    });
+
+    document.getElementById("btnCopyScenePrompt").addEventListener("click", function () {
+      Audio.playClick();
+      const prompt = buildEverydayLivePrompt(activeScene, liveConfig, activeScene.turns);
+      copyTextToClipboard(prompt, "📋 「" + activeScene.title + "」の Gemini Live プロンプトをコピーしました！");
+    });
+
+    document.getElementById("btnTogglePromptPreview").addEventListener("click", function () {
+      const pre = document.getElementById("livePromptPreview");
+      if (pre) pre.classList.toggle("hidden");
+    });
+  }
+
+  function startConversationWarmup(scene) {
+    clearRuntimeHooks();
+    if (!scene || !scene.turns || !scene.turns.length) {
+      renderLiveHub();
+      return;
+    }
+
+    const session = {
+      scene: scene,
+      turns: scene.turns.slice(),
+      index: 0,
+      revealed: false,
+      hintShown: false,
+      spokenResult: null,
+      focusIds: {},
+      earnedXp: 0
+    };
+
+    function renderTurn() {
+      clearRuntimeHooks();
+      const turn = session.turns[session.index];
+      const pct = Math.round(((session.index) / session.turns.length) * 100);
+      const recSupported = Audio.isRecognitionSupported();
+
+      session.revealed = false;
+      session.hintShown = false;
+      session.spokenResult = null;
+
+      appRoot.innerHTML =
+        '<div class="game-shell stack-md">' +
+          '<div class="card stack-md">' +
+            '<div class="game-topbar">' +
+              '<div class="btn-row">' +
+                '<button class="btn btn-ghost btn-sm" id="btnExitLive">← シーン一覧</button>' +
+                '<span style="font-weight:700;font-size:0.92rem;">' + scene.icon + ' ' + esc(scene.title) + '</span>' +
+              '</div>' +
+              '<div class="game-stats">' +
+                '<span class="badge badge-reflex">ターン ' + (session.index + 1) + ' / ' + session.turns.length + '</span>' +
+                '<button class="btn btn-ghost btn-sm" id="btnToggleHidePartner">' +
+                  (liveConfig.hidePartnerText ? '👁️ 相手テキストを表示' : '👂 文字を隠して聞く') +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;background:var(--emerald)"></div></div>' +
+
+            // Step A: Partner Bubble
+            '<div class="chat-bubble chat-partner">' +
+              '<div class="chat-role-row">' +
+                '<span class="chat-role">🗣️ 相手のセリフ（まず聞いてみよう）</span>' +
+                '<div class="btn-row">' +
+                  '<button class="btn btn-secondary btn-sm" id="btnSpeakPartner">🔊 聞く (Space)</button>' +
+                  '<button class="btn btn-ghost btn-sm" id="btnSpeakPartnerSlow">🐢 ゆっくり</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="chat-en" id="partnerEnBox">' +
+                (liveConfig.hidePartnerText
+                  ? '<span class="muted-text">（リスニング集中モード中 — 音声を聞いて返答してみよう）</span>'
+                  : esc(turn.partnerEn)) +
+              '</div>' +
+              '<div class="chat-ja' + (liveConfig.hidePartnerText ? ' hidden' : '') + '" id="partnerJaBox">' + esc(turn.partnerJa) + '</div>' +
+            '</div>' +
+
+            // Step B: Your Response Mission
+            '<div class="chat-bubble chat-you">' +
+              '<div class="chat-role-row">' +
+                '<span class="chat-role">🎯 あなたが言いたいこと（短くてOK！まず声に出してみよう）</span>' +
+                '<button class="btn btn-ghost btn-sm" id="btnToggleHint">💡 キー表現ヒント (H)</button>' +
+              '</div>' +
+              '<div class="chat-goal">' + esc(turn.goalJa) + '</div>' +
+              '<div class="chunk-hint hidden" id="keyChunkHint">使える型: <code>' + esc(turn.keyChunk) + '</code></div>' +
+
+              '<div id="beforeRevealControls" class="stack-md" style="margin-top:12px;">' +
+                '<div class="btn-row">' +
+                  (recSupported
+                    ? '<button class="btn btn-emerald" id="btnMicSpeak">🎙️ 声に出してチェック</button>'
+                    : '') +
+                  '<button class="btn ' + (recSupported ? 'btn-primary' : 'btn-emerald') + '" id="btnRevealAnswer">👀 声に出してみた → 模範フレーズを見る (Enter)</button>' +
+                '</div>' +
+                '<div class="voice-feedback hidden" id="liveVoiceBox"></div>' +
+                '<div class="muted-text" style="font-size:0.8rem;">※ 完璧な文でなくて大丈夫！単語をつなぐだけでもまず口を動かすのが目的です。</div>' +
+              '</div>' +
+            '</div>' +
+
+            // Step C: Revealed Model Answer & Shadowing
+            '<div id="afterRevealBox" class="hidden stack-md">' +
+              '<div class="model-answer-card">' +
+                '<div class="detail-label" style="color:var(--emerald);">✅ 自然な定番フレーズ（音声のあとに声に出してリピート！）</div>' +
+                '<div class="model-en-row">' +
+                  '<div class="model-en">' + esc(turn.answerEn) + '</div>' +
+                  '<div class="btn-row">' +
+                    '<button class="btn btn-secondary btn-sm" id="btnSpeakModel">🔊 聞く (Space)</button>' +
+                    '<button class="btn btn-ghost btn-sm" id="btnSpeakModelSlow">🐢 ゆっくり</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="easy-alt-row">' +
+                  '<span class="badge badge-core">超シンプル版</span>' +
+                  '<span class="easy-alt-text">' + esc(turn.easyAlt) + '</span>' +
+                  '<button class="btn btn-ghost btn-sm" id="btnSpeakEasy">🔊</button>' +
+                '</div>' +
+                '<div class="tip-box">💡 ' + esc(turn.tipJa) + '</div>' +
+              '</div>' +
+
+              '<div class="btn-row" style="justify-content:space-between;">' +
+                '<button class="btn btn-secondary" id="btnMarkFocus">⭐ もう少し練習したい（Gemini Live重点リストへ）</button>' +
+                '<button class="btn btn-emerald" id="btnNextTurn">' +
+                  (session.index + 1 < session.turns.length ? '👍 口に出せた！次のターンへ (Enter) →' : '🎉 ウォームアップ完了！Gemini Live 準備画面へ (Enter)') +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="kbd-hint">Space: 音声再生 ・ H: ヒント ・ Enter: 模範を見る / 次へ</div>' +
+          '</div>' +
+        '</div>';
+
+      if (Storage.getState().settings.autoSpeak) {
+        activeSpeakTimeoutId = setTimeout(function () {
+          Audio.speak(turn.partnerEn, liveConfig.speed);
+        }, 180);
+      }
+
+      function revealAnswer(spokenInfo) {
+        if (session.revealed) return;
+        session.revealed = true;
+        Audio.stopListening();
+
+        const before = document.getElementById("beforeRevealControls");
+        const after = document.getElementById("afterRevealBox");
+        const partnerEn = document.getElementById("partnerEnBox");
+        const partnerJa = document.getElementById("partnerJaBox");
+        if (before) before.classList.add("hidden");
+        if (after) after.classList.remove("hidden");
+        if (partnerEn) partnerEn.textContent = turn.partnerEn;
+        if (partnerJa) partnerJa.classList.remove("hidden");
+
+        if (spokenInfo) {
+          const vBox = document.getElementById("liveVoiceBox");
+          if (vBox) {
+            vBox.classList.remove("hidden");
+            const badge = spokenInfo.eval.tier === "great"
+              ? "🌟 ナイス発話！すごく自然です！"
+              : (spokenInfo.eval.tier === "good"
+                ? "👍 しっかり通じます！模範も1回声に出して仕上げよう"
+                : "💬 いいチャレンジ！模範フレーズを真似して言ってみよう");
+            vBox.innerHTML =
+              '<div style="font-weight:700;color:var(--emerald);margin-bottom:3px;">' + badge + '</div>' +
+              '<div class="muted-text">認識された英語: "' + esc(spokenInfo.raw) + '"</div>';
+            // Move voice result cleanly inside afterRevealBox top
+            if (after) after.insertBefore(vBox, after.firstChild);
+          }
+        }
+
+        if (Storage.getState().settings.autoSpeak) {
+          activeSpeakTimeoutId = setTimeout(function () {
+            Audio.speak(turn.answerEn, liveConfig.speed);
+          }, 180);
+        }
+      }
+
+      function advanceTurn(markAsFocus) {
+        if (markAsFocus) {
+          session.focusIds[turn.id] = true;
+        }
+        const xpGain = 15;
+        session.earnedXp += xpGain;
+        Storage.addActivity({
+          mode: "conversation",
+          isCorrect: true,
+          xp: xpGain
+        });
+        updateHud();
+        Audio.playCorrect(session.index + 1);
+
+        if (session.index + 1 < session.turns.length) {
+          session.index += 1;
+          renderTurn();
+        } else {
+          Audio.playComplete();
+          renderLiveReadyScreen(scene, session);
+        }
+      }
+
+      document.getElementById("btnExitLive").addEventListener("click", function () {
+        navigate("live");
+      });
+
+      document.getElementById("btnToggleHidePartner").addEventListener("click", function () {
+        liveConfig.hidePartnerText = !liveConfig.hidePartnerText;
+        const btn = document.getElementById("btnToggleHidePartner");
+        const pEn = document.getElementById("partnerEnBox");
+        const pJa = document.getElementById("partnerJaBox");
+        if (btn) btn.textContent = liveConfig.hidePartnerText ? "👁️ 相手テキストを表示" : "👂 文字を隠して聞く";
+        if (pEn && !session.revealed) {
+          pEn.innerHTML = liveConfig.hidePartnerText
+            ? '<span class="muted-text">（リスニング集中モード中 — 音声を聞いて返答してみよう）</span>'
+            : esc(turn.partnerEn);
+        }
+        if (pJa && !session.revealed) {
+          pJa.classList.toggle("hidden", liveConfig.hidePartnerText);
+        }
+      });
+
+      document.getElementById("btnSpeakPartner").addEventListener("click", function () {
+        Audio.speak(turn.partnerEn, liveConfig.speed);
+      });
+      document.getElementById("btnSpeakPartnerSlow").addEventListener("click", function () {
+        Audio.speak(turn.partnerEn, 0.72);
+      });
+
+      document.getElementById("btnToggleHint").addEventListener("click", function () {
+        session.hintShown = !session.hintShown;
+        const box = document.getElementById("keyChunkHint");
+        if (box) box.classList.toggle("hidden", !session.hintShown);
+      });
+
+      document.getElementById("btnRevealAnswer").addEventListener("click", function () {
+        Audio.playClick();
+        revealAnswer(null);
+      });
+
+      const micBtn = document.getElementById("btnMicSpeak");
+      if (micBtn) {
+        micBtn.addEventListener("click", function () {
+          const vBox = document.getElementById("liveVoiceBox");
+          if (vBox) {
+            vBox.classList.remove("hidden");
+            vBox.innerHTML = '<span style="color:var(--emerald);font-weight:700;">🎙️ 聞いています… 短い英語で話してみてください</span>';
+          }
+          micBtn.disabled = true;
+          micBtn.textContent = "🎙️ 聞き取り中...";
+
+          Audio.startListening({
+            lang: "en-US",
+            onInterim: function (_cleaned, raw) {
+              if (vBox) vBox.innerHTML = '<span style="color:var(--cyan);">認識中: "' + esc(raw) + '"</span>';
+            },
+            onFinal: function (_cleaned, raw) {
+              const ev = evaluateSpokenPhrase(raw, turn.answerEn, turn.easyAlt);
+              revealAnswer({ raw: raw, eval: ev });
+            },
+            onError: function (err) {
+              micBtn.disabled = false;
+              micBtn.textContent = "🎙️ 声に出してチェック";
+              if (vBox) {
+                vBox.classList.remove("hidden");
+                vBox.innerHTML = '<span class="muted-text">音声をうまく拾えませんでした（' + esc(err) + '）。このまま「模範フレーズを見る」を押して声に出して練習してOKです！</span>';
+              }
+            },
+            onEnd: function () {
+              if (!session.revealed) {
+                micBtn.disabled = false;
+                micBtn.textContent = "🎙️ 声に出してチェック";
+              }
+            }
+          });
+        });
+      }
+
+      document.getElementById("btnSpeakModel").addEventListener("click", function () {
+        Audio.speak(turn.answerEn, liveConfig.speed);
+      });
+      document.getElementById("btnSpeakModelSlow").addEventListener("click", function () {
+        Audio.speak(turn.answerEn, 0.72);
+      });
+      document.getElementById("btnSpeakEasy").addEventListener("click", function () {
+        Audio.speak(turn.easyAlt, liveConfig.speed);
+      });
+
+      document.getElementById("btnMarkFocus").addEventListener("click", function () {
+        advanceTurn(true);
+      });
+      document.getElementById("btnNextTurn").addEventListener("click", function () {
+        advanceTurn(false);
+      });
+
+      setKeyHandler(function (e) {
+        if (e.code === "Space") {
+          e.preventDefault();
+          Audio.speak(session.revealed ? turn.answerEn : turn.partnerEn, liveConfig.speed);
+        } else if (e.key === "h" || e.key === "H") {
+          const btn = document.getElementById("btnToggleHint");
+          if (btn) btn.click();
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          if (!session.revealed) {
+            revealAnswer(null);
+          } else {
+            advanceTurn(false);
+          }
+        }
+      });
+    }
+
+    renderTurn();
+  }
+
+  function renderLiveReadyScreen(scene, session) {
+    clearRuntimeHooks();
+    const focusTurns = scene.turns.filter(function (t) { return session.focusIds[t.id]; });
+    const promptTurns = focusTurns.length ? focusTurns.concat(scene.turns.filter(function (t) { return !session.focusIds[t.id]; })) : scene.turns;
+
+    function currentPromptText() {
+      return buildEverydayLivePrompt(scene, liveConfig, promptTurns);
+    }
+
+    appRoot.innerHTML =
+      '<div class="game-shell stack-lg">' +
+        '<section class="card stack-md">' +
+          '<div style="text-align:center;">' +
+            '<span class="badge badge-reflex">PRE-FLIGHT COMPLETE // +' + session.earnedXp + ' XP</span>' +
+            '<h1 style="margin:8px 0 6px;font-size:1.5rem;">🎉 口慣らし完了！そのまま Gemini Live へ行こう</h1>' +
+            '<p class="muted-text">今声に出した「' + esc(scene.title) + '」のフレーズを、やさしい設定のロールプレイでそのまま使ってみましょう。</p>' +
+          '</div>' +
+
+          '<div class="grid-2">' +
+            '<div class="detail-box">' +
+              '<div class="detail-label">Gemini Live の英語レベル</div>' +
+              '<div class="seg-group" id="readyLevelGroup">' +
+                segBtn("gentle", "🌱 やさしめ（ゆっくり・1文）", liveConfig.level) +
+                segBtn("standard", "🌿 ふつう", liveConfig.level) +
+                segBtn("realistic", "✈️ 海外リアル", liveConfig.level) +
+              '</div>' +
+            '</div>' +
+            '<div class="detail-box">' +
+              '<div class="detail-label">フィードバック方式</div>' +
+              '<div class="seg-group" id="readyFeedbackGroup">' +
+                segBtn("flow", "💬 会話優先（最後に3つ助言）", liveConfig.feedbackStyle) +
+                segBtn("gentle_recast", "✏️ 毎ターン一言", liveConfig.feedbackStyle) +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="detail-box" style="border-color:rgba(52,211,153,0.4);background:rgba(16,185,129,0.08);">' +
+            '<div class="detail-label" style="color:var(--emerald);">🚀 Gemini Live へのつなぎ方（30秒）</div>' +
+            '<ol class="howto-list">' +
+              '<li>下の緑ボタンで <strong>日常ロールプレイ用プロンプト</strong> をコピーする</li>' +
+              '<li>Gemini アプリを開いてテキスト欄に貼り付け・送信し、すぐ <strong>Live（音声会話）</strong> をONにする</li>' +
+              '<li>詰まったり聞き取れなかったら、この画面の下にある <strong>お助けフレーズ</strong> をそのまま読むだけ！</li>' +
+            '</ol>' +
+            '<div class="btn-row" style="margin-top:12px;">' +
+              '<button class="btn btn-emerald" id="btnCopyReadyPrompt">📋 このシーンの Gemini Live プロンプトをコピー</button>' +
+              '<button class="btn btn-ghost btn-sm" id="btnToggleReadyPrompt">👁️ プロンプトを確認</button>' +
+            '</div>' +
+            '<pre class="prompt-preview hidden" id="readyPromptPreview">' + esc(currentPromptText()) + '</pre>' +
+          '</div>' +
+
+          '<div class="stack-md">' +
+            '<div class="detail-label">🗣️ 今日ウォーミングアップしたフレーズ（タップで発音確認）</div>' +
+            '<div class="phrase-recap-list">' +
+              scene.turns.map(function (t) {
+                const isFocus = !!session.focusIds[t.id];
+                return (
+                  '<div class="phrase-recap-item' + (isFocus ? ' is-focus' : '') + '">' +
+                    '<div style="flex:1;">' +
+                      '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                        (isFocus ? '<span class="badge badge-slow">⭐ 重点</span>' : '') +
+                        '<strong style="font-size:0.98rem;">' + esc(t.answerEn) + '</strong>' +
+                      '</div>' +
+                      '<div class="muted-text" style="font-size:0.82rem;">' + esc(t.goalJa) + ' ／ 超シンプル: ' + esc(t.easyAlt) + '</div>' +
+                    '</div>' +
+                    '<button class="btn btn-secondary btn-sm btn-recap-speak" data-speak="' + esc(t.answerEn) + '">🔊</button>' +
+                  '</div>'
+                );
+              }).join("") +
+            '</div>' +
+          '</div>' +
+
+          '<div class="btn-row" style="justify-content:center;">' +
+            '<button class="btn btn-secondary" id="btnReplayScene">🔁 このシーンをもう一度</button>' +
+            '<button class="btn btn-ghost" id="btnBackToLiveHub">💬 別のシーンを選ぶ</button>' +
+            '<button class="btn btn-ghost" id="btnBackHomeFromLive">🏠 ホームへ</button>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="card stack-md">' +
+          '<h2 style="margin:0;font-size:1.05rem;">🛟 Gemini Live 中のお助けカンペ（聞き返し・つなぎ）</h2>' +
+          renderRescueCardsHtml() +
+        '</section>' +
+      '</div>';
+
+    bindRescueSpeakButtons();
+
+    document.querySelectorAll(".btn-recap-speak").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        Audio.speak(btn.dataset.speak, liveConfig.speed);
+      });
+    });
+
+    function refreshPromptPreview() {
+      const pre = document.getElementById("readyPromptPreview");
+      if (pre) pre.textContent = currentPromptText();
+    }
+
+    document.querySelectorAll("#readyLevelGroup .seg-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll("#readyLevelGroup .seg-btn").forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        liveConfig.level = btn.dataset.val;
+        refreshPromptPreview();
+      });
+    });
+
+    document.querySelectorAll("#readyFeedbackGroup .seg-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll("#readyFeedbackGroup .seg-btn").forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        liveConfig.feedbackStyle = btn.dataset.val;
+        refreshPromptPreview();
+      });
+    });
+
+    document.getElementById("btnCopyReadyPrompt").addEventListener("click", function () {
+      Audio.playClick();
+      copyTextToClipboard(currentPromptText(), "📋 「" + scene.title + "」の Gemini Live プロンプトをコピーしました！そのまま貼り付けて会話スタート！");
+    });
+
+    document.getElementById("btnToggleReadyPrompt").addEventListener("click", function () {
+      const pre = document.getElementById("readyPromptPreview");
+      if (pre) pre.classList.toggle("hidden");
+    });
+
+    document.getElementById("btnReplayScene").addEventListener("click", function () {
+      Audio.playClick();
+      startConversationWarmup(scene);
+    });
+    document.getElementById("btnBackToLiveHub").addEventListener("click", function () {
+      Audio.playClick();
+      renderLiveHub();
+    });
+    document.getElementById("btnBackHomeFromLive").addEventListener("click", function () {
+      Audio.playClick();
+      navigate("dashboard");
+    });
   }
 
   /* ========================================================================

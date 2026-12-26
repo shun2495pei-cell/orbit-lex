@@ -42,7 +42,8 @@ window.ORBIT_LEX.Storage = (function () {
         synonym: { correct: 0, total: 0 },
         sentence: { correct: 0, total: 0 },
         part5: { correct: 0, total: 0 },
-        materials: { correct: 0, total: 0 }
+        materials: { correct: 0, total: 0 },
+        conversation: { correct: 0, total: 0 }
       },
       reactionHistory: [], // last 20 session averages [{ date, avgMs, mode }]
       settings: {
@@ -100,7 +101,7 @@ window.ORBIT_LEX.Storage = (function () {
     });
 
     const rawStats = isPlainObject(parsed.modeStats) ? parsed.modeStats : {};
-    ["sprint", "synonym", "sentence", "part5", "materials"].forEach(function (k) {
+    ["sprint", "synonym", "sentence", "part5", "materials", "conversation"].forEach(function (k) {
       const src = isPlainObject(rawStats[k]) ? rawStats[k] : {};
       st.modeStats[k] = Object.assign({}, base.modeStats[k], {
         correct: (typeof src.correct === "number" && isFinite(src.correct) && src.correct >= 0) ? Math.floor(src.correct) : 0,
