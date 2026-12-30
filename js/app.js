@@ -25,6 +25,7 @@
   let activeKeyHandler = null;
   let activeTimerId = null;
   let activeSpeakTimeoutId = null;
+  let pendingAppReload = false;
 
   // Persistent UI preferences for session setups
   const sprintConfig = {
@@ -372,6 +373,10 @@
   }
 
   function navigate(view) {
+    if (pendingAppReload) {
+      window.location.reload();
+      return;
+    }
     clearRuntimeHooks();
     currentView = view;
     document.querySelectorAll("#mainNav .nav-btn").forEach(function (btn) {
@@ -3678,10 +3683,53 @@
   initSettingsModal();
   navigate("dashboard");
 
-  // Register Service Worker for offline PWA use when hosted over HTTPS or localhost
+  // Register Service Worker for offline PWA use & automatic update refresh
   if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("./sw.js").catch(function () {});
+      const hadController = !!navigator.serviceWorker.controller;
+      let reloadTriggered = false;
+      let lastCheckMs = 0;
+
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (!hadController || reloadTriggered) return;
+        // Avoid interrupting an active quiz/warmup/timer; reload cleanly on next screen switch
+        if (!activeKeyHandler && !activeTimerId) {
+          reloadTriggered = true;
+          showToast("✨ 最新版に自動更新しています...");
+          setTimeout(function () { window.location.reload(); }, 250);
+        } else {
+          pendingAppReload = true;
+          showToast("✨ 最新版を準備済み（画面切替で自動反映）");
+        }
+      });
+
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
+        function checkForUpdate() {
+          const now = Date.now();
+          if (now - lastCheckMs < 30000) return;
+          lastCheckMs = now;
+          reg.update().catch(function () {});
+        }
+
+        if (reg.waiting) {
+          reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        }
+        reg.addEventListener("updatefound", function () {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener("statechange", function () {
+            if (nw.state === "installed" && navigator.serviceWorker.controller) {
+              nw.postMessage({ type: "SKIP_WAITING" });
+            }
+          });
+        });
+
+        checkForUpdate();
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") checkForUpdate();
+        });
+        window.addEventListener("online", checkForUpdate);
+      }).catch(function () {});
     });
   }
 })();

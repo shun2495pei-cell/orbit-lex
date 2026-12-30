@@ -1,7 +1,7 @@
 /* ==========================================================================
-   ORBIT LEX — Service Worker (Offline Support & Fast App Shell Caching)
+   ORBIT LEX — Service Worker (Offline Support & Auto-Refresh App Shell)
    ========================================================================== */
-const CACHE_NAME = "orbit-lex-20261230-110108";
+const CACHE_NAME = "orbit-lex-20261230-111200";
 const ASSETS = [
   "./",
   "./index.html",
@@ -23,7 +23,11 @@ const ASSETS = [
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(ASSETS);
+      return Promise.all(
+        ASSETS.map(function (url) {
+          return cache.add(new Request(url, { cache: "reload" }));
+        })
+      );
     }).then(function () {
       return self.skipWaiting();
     })
@@ -43,15 +47,25 @@ self.addEventListener("activate", function (event) {
   );
 });
 
-/* Network-first for same-origin app assets so updates apply immediately online,
-   with instant cache fallback when offline (subway / commute). */
+self.addEventListener("message", function (event) {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+});
+
+/* Network-first (revalidating HTTP cache) for same-origin app assets so updates
+   apply automatically when online, with instant cache fallback when offline. */
 self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET") return;
   const reqUrl = new URL(event.request.url);
   if (reqUrl.origin !== self.location.origin) return;
 
+  const networkReq = event.request.mode === "navigate"
+    ? new Request(event.request.url, { cache: "no-cache" })
+    : new Request(event.request, { cache: "no-cache" });
+
   event.respondWith(
-    fetch(event.request).then(function (response) {
+    fetch(networkReq).then(function (response) {
       if (response && response.status === 200 && response.type === "basic") {
         const copy = response.clone();
         caches.open(CACHE_NAME).then(function (cache) {
