@@ -1,7 +1,8 @@
 /* ==========================================================================
    ORBIT LEX — Everyday & Overseas Travel Conversation Dataset
-   Designed for Gemini Live Pre-Flight Speaking Warmup (Daily & Travel English)
-   6 Practical Scenes × 6 Short Spoken Turns + 8 Survival Rescue Phrases
+   Designed for Gemini Live Pre-Flight Speaking Warmup + 10-Min Dynamic Live Sessions
+   6 Practical Scenes × 6 Short Spoken Turns + Story Arcs & Twists +
+   8 Survival Rescue Phrases + 8 Conversation Expander Phrases + Expansion Topics
    ========================================================================== */
 window.ORBIT_LEX = window.ORBIT_LEX || {};
 
@@ -64,6 +65,104 @@ window.ORBIT_LEX.RESCUE_PHRASES = [
   }
 ];
 
+window.ORBIT_LEX.EXPANDER_PHRASES = [
+  {
+    id: "e01",
+    en: "Really? What about you?",
+    ja: "本当ですか？あなたはどうですか？",
+    when: "答えた後に質問を返して、会話のキャッチボールを続ける最強フレーズ",
+    easy: "Really? And you?"
+  },
+  {
+    id: "e02",
+    en: "Actually, in Japan, we usually...",
+    ja: "実は日本では普段…なんですよ。",
+    when: "自分の身近な経験や日本との違いに話題を広げたいとき",
+    easy: "In Japan, we usually..."
+  },
+  {
+    id: "e03",
+    en: "That sounds interesting! Tell me more.",
+    ja: "面白そうですね！もっと教えてください。",
+    when: "相手の話を深掘りして、新しい展開を引き出したいとき",
+    easy: "Interesting! Tell me more."
+  },
+  {
+    id: "e04",
+    en: "Oh no, really? Then what do you recommend?",
+    ja: "えっ本当ですか？じゃあ何がおすすめですか？",
+    when: "売り切れ・予定変更などハプニングが起きたときの切り返し",
+    easy: "Oh no! What else is good?"
+  },
+  {
+    id: "e05",
+    en: "To be honest, I like ___ because...",
+    ja: "正直なところ、___が好きなんです。なぜなら…",
+    when: "Yes/Noで終わらせず、理由を1文足して話す量を増やすとき",
+    easy: "I like ___ because..."
+  },
+  {
+    id: "e06",
+    en: "By the way, are there any good places around here?",
+    ja: "ちなみに、この辺りにおすすめの場所はありますか？",
+    when: "注文や用件が終わった後に、雑談や次の行動へ自然に話題を移すとき",
+    easy: "By the way, any good places nearby?"
+  },
+  {
+    id: "e07",
+    en: "Speaking of that, I've always wanted to try...",
+    ja: "そういえば、ずっと…を試してみたかったんです。",
+    when: "相手の話から連想して、自分の興味ややりたいことへつなぐとき",
+    easy: "Speaking of that, I want to try..."
+  },
+  {
+    id: "e08",
+    en: "Let's wrap up and give me feedback!",
+    ja: "そろそろ終了して、今日のフィードバックをもらえますか？",
+    when: "10分ほど話して満足したときに、綺麗に締めて振り返りをもらう合図",
+    easy: "Let's wrap up! Any tips?"
+  }
+];
+
+window.ORBIT_LEX.LIVE_TOPICS = [
+  {
+    id: "food",
+    icon: "🍜",
+    labelJa: "食べ物・日本食",
+    promptEn: "favorite local foods, Japanese dishes (like ramen, sushi, matcha), and cafe culture"
+  },
+  {
+    id: "travel",
+    icon: "✈️",
+    labelJa: "旅行・行きたい場所",
+    promptEn: "travel memories, places to visit around town, and dream destinations"
+  },
+  {
+    id: "weekend",
+    icon: "🎬",
+    labelJa: "週末・趣味・映画",
+    promptEn: "hobbies, movies/music, and how we usually spend weekends"
+  },
+  {
+    id: "culture",
+    icon: "🇯🇵",
+    labelJa: "日本と海外の違い",
+    promptEn: "fun cultural differences between Japan and abroad (shops, manners, daily life)"
+  },
+  {
+    id: "campus",
+    icon: "🚀",
+    labelJa: "大学・宇宙・将来の夢",
+    promptEn: "university life, studying engineering/materials, space dreams, and future goals (kept casual and easy to explain)"
+  },
+  {
+    id: "local",
+    icon: "🗺️",
+    labelJa: "地元イベント・街歩き",
+    promptEn: "hidden local spots, markets, parks, or fun plans for the rest of the day"
+  }
+];
+
 window.ORBIT_LEX.CONVERSATION_SCENES = [
   {
     id: "cafe",
@@ -75,6 +174,31 @@ window.ORBIT_LEX.CONVERSATION_SCENES = [
     situationJa: "海外のカフェやカジュアルなレストランで注文・会計をする場面",
     situationEn: "Ordering coffee or food at a casual local cafe abroad",
     openingLine: "Hi there! Welcome in. What can I get started for you today?",
+    storyArc: {
+      nextSceneId: "shopping",
+      chainBridgeJa: "カフェでおすすめされた近くのローカル市場・お土産店へ移動して買い物へ！",
+      chainBridgeEn: "After finishing at the cafe, you tell me about a cool local market/souvenir shop right next door and smoothly transition the roleplay so I walk in and you play the friendly shop clerk there.",
+      expansionJa: "注文のあとに店員さんと日本・旅行先・おすすめの地元スポットの雑談へ発展",
+      expansionEn: "Since the cafe is relaxed and not too busy, naturally chat with me like a friendly local barista about my trip, Japanese cafes/food, and fun things to do in the neighborhood today.",
+      twists: [
+        {
+          labelJa: "⚡ 売り切れ＆季節限定の裏メニュー提案",
+          promptEn: "After my first order, warmly tell me that item (or the blueberry muffin) just sold out 5 minutes ago, and suggest two fun local seasonal specials so I have to ask questions and choose."
+        },
+        {
+          labelJa: "⚡ 注文のちょっとした勘違い＋無料試食",
+          promptEn: "Create a light, friendly mix-up (for example, ask if I wanted hot or iced, or accidentally offer a sample of a new local pastry) and ask me to describe what flavors I usually like."
+        },
+        {
+          labelJa: "⚡ 日本好きの店員さんと旅行・グルメ雑談",
+          promptEn: "While preparing the order, notice I'm visiting from Japan and excitedly mention you've always wanted to visit Japan—ask me for food and travel tips while sharing your local favorites."
+        },
+        {
+          labelJa: "⚡ 近くでローカルイベント開催中！予定を一緒に相談",
+          promptEn: "After taking the order, mention there is a special local street market or live music happening nearby today, and help me plan how to spend the rest of my afternoon."
+        }
+      ]
+    },
     turns: [
       {
         id: "cafe_1",
@@ -148,6 +272,27 @@ window.ORBIT_LEX.CONVERSATION_SCENES = [
     situationJa: "海外到着後の空港・ホテル・駅でスムーズに移動しチェックインする場面",
     situationEn: "Arriving abroad: airport immigration, hotel check-in, and getting around",
     openingLine: "Welcome! How can I help you today? Are you checking in?",
+    storyArc: {
+      nextSceneId: "cafe",
+      chainBridgeJa: "チェックイン後、フロントに教えてもらった近所の人気カフェで一息つく流れへ！",
+      chainBridgeEn: "After check-in and getting directions, smoothly transition to the next scene where I arrive at the cozy neighborhood cafe you recommended, and you play the friendly barista greeting me.",
+      expansionJa: "チェックイン後に初日の観光プラン・おすすめの夜ご飯・交通手段を相談する展開",
+      expansionEn: "After handling the room check-in, shift into helping me plan my first day in the city: recommend hidden dinner spots, ask what kind of sightseeing I enjoy, and chat about my trip from Japan.",
+      twists: [
+        {
+          labelJa: "⚡ 部屋の清掃待ち＋無料の部屋アップグレード提案",
+          promptEn: "Politely explain my room needs 20 more minutes to be ready, and offer either a free upgrade to a higher floor with a city view OR a complimentary drink voucher at the lounge—let me ask questions and decide."
+        },
+        {
+          labelJa: "⚡ 乗る予定の電車が遅延！別の行き方を一緒に作戦会議",
+          promptEn: "When I ask about getting downtown, mention the main train line has a short delay today and help me compare taking the bus, walking through a scenic park, or sharing a taxi."
+        },
+        {
+          labelJa: "⚡ 予約のちょっとした確認＋朝食・おすすめスポット案内",
+          promptEn: "Have a quick friendly check about my reservation details (like breakfast included or bed preference), then enthusiastically help me build a mini itinerary for my 5-day stay."
+        }
+      ]
+    },
     turns: [
       {
         id: "air_1",
@@ -221,6 +366,27 @@ window.ORBIT_LEX.CONVERSATION_SCENES = [
     situationJa: "海外のカフェ・イベント・ホームステイ先で初対面の人と気軽に雑談する場面",
     situationEn: "Having a relaxed everyday chat with a friendly new acquaintance",
     openingLine: "Hey! Nice to meet you. Where are you visiting from?",
+    storyArc: {
+      nextSceneId: "cafe",
+      chainBridgeJa: "意気投合して「近くの美味しいカフェ・レストランに行こう！」と一緒にお店へ入る流れ！",
+      chainBridgeEn: "After hitting it off in our chat, say 'Hey, I'm getting a little hungry—want to grab a drink or snack at my favorite spot nearby?' and continue our hangout while deciding what to order together.",
+      expansionJa: "自己紹介のあと、趣味・日本と海外のカルチャーギャップ・将来の夢や週末プランまで深掘り",
+      expansionEn: "Go beyond basic introductions into genuine, fun back-and-forth topics: favorite food, surprising cultural differences, hobbies, university/future dreams, and light 'would you rather' choices.",
+      twists: [
+        {
+          labelJa: "⚡ 相手も日本旅行を計画中！おすすめを逆質問される",
+          promptEn: "Midway through our chat, get excited and say you're planning a 1-week trip to Japan next year, and ask me where to go, what to eat, and any etiquette tips I recommend."
+        },
+        {
+          labelJa: "⚡ 意外な共通点発見＆「どっち派？」トーク",
+          promptEn: "Discover a fun shared interest (movies, food, travel, or space/science) and play a relaxed 2-3 question 'which do you prefer and why?' game (e.g., mountains vs beach, morning vs night person)."
+        },
+        {
+          labelJa: "⚡ 明日の半日プランを一緒に立てる展開",
+          promptEn: "Offer two totally different ideas for tomorrow (a relaxing riverside market vs a famous science/space museum) and ask me to help decide and plan the day together."
+        }
+      ]
+    },
     turns: [
       {
         id: "talk_1",
@@ -294,6 +460,27 @@ window.ORBIT_LEX.CONVERSATION_SCENES = [
     situationJa: "海外のお土産屋・アパレルショップ・スーパーで買い物をする場面",
     situationEn: "Shopping at a local clothing or souvenir store abroad",
     openingLine: "Hi! Welcome in. Let me know if you're looking for anything specific!",
+    storyArc: {
+      nextSceneId: "trouble",
+      chainBridgeJa: "お店を出たあと、次の目的地へ向かう途中でちょっとしたハプニング発生→地元スタッフに相談！",
+      chainBridgeEn: "After I finish shopping, smoothly transition to the street outside where I look a little lost trying to find the bus stop/station back to my hotel, and you switch to a helpful local passerby.",
+      expansionJa: "自分の買い物だけでなく、日本の家族・友達へのお土産選びやファッション・街歩きの雑談へ",
+      expansionEn: "Expand from buying one item into picking out gifts for friends or family back in Japan, chatting about personal style, souvenirs, and other fun shops on the street.",
+      twists: [
+        {
+          labelJa: "⚡ 欲しいサイズがラスト1点の展示品 or 色違いのみ",
+          promptEn: "Tell me the color I wanted is out of stock in my size, but offer two fun alternatives (a different color or a limited local design) and help me compare them."
+        },
+        {
+          labelJa: "⚡ 友達へのお土産も探す展開（相手の好みを英語で説明！）",
+          promptEn: "Notice I might also be shopping for souvenirs and ask who I'm buying gifts for back in Japan (friends, family, or lab mates), asking about their personalities so we can pick the perfect gift."
+        },
+        {
+          labelJa: "⚡ まとめ買い割引＆レジでのちょっとしたローカル雑談",
+          promptEn: "Mention a 'buy two, get 20% off the second item' deal, help me pick a small second item, and chat about what else I'm doing around the neighborhood today."
+        }
+      ]
+    },
     turns: [
       {
         id: "shop_1",
@@ -367,6 +554,27 @@ window.ORBIT_LEX.CONVERSATION_SCENES = [
     situationJa: "海外で少し困ったときに落ち着いて助けを求める場面",
     situationEn: "Politely asking for help during minor everyday travel hiccups",
     openingLine: "Hi, you look a bit lost. Is everything okay? Can I help?",
+    storyArc: {
+      nextSceneId: "smalltalk",
+      chainBridgeJa: "トラブル解決後、助けてくれた親切な地元の人と歩きながら楽しく雑談へ！",
+      chainBridgeEn: "Once the first small problem is smoothly solved, walk together toward the destination and turn it into a warm everyday chat about my trip, Japan, and local life.",
+      expansionJa: "1つ目の困りごとを解決したあと、お礼から会話が弾んで旅のエピソードやおすすめスポットの話へ",
+      expansionEn: "After solving the first travel hiccup together, keep the momentum going: either handle one more tiny everyday detail or walk together while chatting casually about travel stories and local tips.",
+      twists: [
+        {
+          labelJa: "⚡ 助けを求めたら、相手も同じ方向！歩きながら雑談へ",
+          promptEn: "After helping me with the initial hiccup (getting lost or finding a place), realize you're heading the same way, offer to walk with me for a few minutes, and start a friendly conversation."
+        },
+        {
+          labelJa: "⚡ スマホの充電切れピンチ！代替案を一緒に考える",
+          promptEn: "Add a realistic mini-twist: my phone battery is almost dead (or the cafe/pharmacy I wanted is closed for lunch), so we work together to find a backup plan."
+        },
+        {
+          labelJa: "⚡ 忘れ物の特徴を英語で説明するミニミッション",
+          promptEn: "Ask me to describe a lost item (like a backpack, umbrella, or water bottle—color, size, where I last saw it) in simple English, then happily help me locate it."
+        }
+      ]
+    },
     turns: [
       {
         id: "trb_1",
@@ -439,7 +647,28 @@ window.ORBIT_LEX.CONVERSATION_SCENES = [
     partnerRole: "patient, encouraging English conversation partner",
     situationJa: "相手が速かったり、言いたい単語が出ないときに沈黙せず会話をつなぐ練習",
     situationEn: "Practicing natural clarification, buying time, and keeping a conversation flowing",
-    openingLine: "Hey! Let's practice keeping a conversation going even when you get stuck. Ready?",
+    openingLine: "Hey! Let's have a fun chat and practice keeping the conversation going even if you get stuck. How has your week been so far?",
+    storyArc: {
+      nextSceneId: "smalltalk",
+      chainBridgeJa: "聞き返し・言い換えのコツをつかんだら、そのまま自然なフリー雑談＆ミニゲームへ突入！",
+      chainBridgeEn: "After a couple of quick clarification moments, smoothly shift into a relaxed everyday conversation where I get to ask you questions and keep the flow going naturally.",
+      expansionJa: "「知らない単語を英語で説明し合う」「日本の文化を簡単な英語で伝える」など楽しい会話ラリーへ",
+      expansionEn: "Turn the session into an engaging 10-minute chat: occasionally sprinkle in one fun everyday idiom or food word so I can practice asking 'What does ___ mean?', and invite me to explain a Japanese food or hobby in simple English.",
+      twists: [
+        {
+          labelJa: "⚡ 簡単な英語で「日本の料理・場所」を説明するチャレンジ",
+          promptEn: "Ask me to explain 1-2 Japanese things (like onigiri, kotatsu, or a favorite snack) using only simple English words, cheering me on and guessing enthusiastically."
+        },
+        {
+          labelJa: "⚡ たまにネイティブ定番表現を1つ混ぜて聞き返し実践",
+          promptEn: "Occasionally drop one fun everyday phrase (like 'grab a bite' or 'chill out') naturally in context so I can practice asking 'What does ___ mean?' and immediately trying it in my own sentence."
+        },
+        {
+          labelJa: "⚡ 週末の小旅行を2人で計画するロールプレイ",
+          promptEn: "Propose planning an imaginary weekend road trip together—budget, food, places to visit—so we have lots of natural back-and-forth questions and choices."
+        }
+      ]
+    },
     turns: [
       {
         id: "res_1",

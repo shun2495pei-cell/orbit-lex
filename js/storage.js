@@ -51,6 +51,16 @@ window.ORBIT_LEX.Storage = (function () {
         autoSpeak: true,
         speechRate: 1.0,
         defaultTimerSec: 5
+      },
+      livePrefs: {
+        sceneId: "cafe",
+        level: "gentle",
+        feedbackStyle: "flow",
+        speed: 0.9,
+        durationMin: 10,
+        flowMode: "story",
+        enableTwist: true,
+        topics: []
       }
     };
   }
@@ -118,6 +128,18 @@ window.ORBIT_LEX.Storage = (function () {
       autoSpeak: typeof rawSettings.autoSpeak === "boolean" ? rawSettings.autoSpeak : base.settings.autoSpeak,
       speechRate: (typeof rawSettings.speechRate === "number" && isFinite(rawSettings.speechRate) && rawSettings.speechRate >= 0.5 && rawSettings.speechRate <= 2) ? rawSettings.speechRate : base.settings.speechRate,
       defaultTimerSec: (typeof rawSettings.defaultTimerSec === "number" && isFinite(rawSettings.defaultTimerSec) && rawSettings.defaultTimerSec >= 0) ? rawSettings.defaultTimerSec : base.settings.defaultTimerSec
+    };
+
+    const rawLive = isPlainObject(parsed.livePrefs) ? parsed.livePrefs : {};
+    st.livePrefs = {
+      sceneId: typeof rawLive.sceneId === "string" && rawLive.sceneId ? rawLive.sceneId : base.livePrefs.sceneId,
+      level: ["gentle", "standard", "realistic"].indexOf(rawLive.level) !== -1 ? rawLive.level : base.livePrefs.level,
+      feedbackStyle: ["flow", "gentle_recast"].indexOf(rawLive.feedbackStyle) !== -1 ? rawLive.feedbackStyle : base.livePrefs.feedbackStyle,
+      speed: (typeof rawLive.speed === "number" && isFinite(rawLive.speed) && rawLive.speed >= 0.6 && rawLive.speed <= 1.3) ? rawLive.speed : base.livePrefs.speed,
+      durationMin: [5, 10, 15].indexOf(Number(rawLive.durationMin)) !== -1 ? Number(rawLive.durationMin) : base.livePrefs.durationMin,
+      flowMode: ["story", "freetalk", "chain"].indexOf(rawLive.flowMode) !== -1 ? rawLive.flowMode : base.livePrefs.flowMode,
+      enableTwist: typeof rawLive.enableTwist === "boolean" ? rawLive.enableTwist : base.livePrefs.enableTwist,
+      topics: Array.isArray(rawLive.topics) ? rawLive.topics.map(String).filter(Boolean).slice(0, 3) : []
     };
 
     st.srs = isPlainObject(parsed.srs) ? parsed.srs : {};
@@ -372,6 +394,11 @@ window.ORBIT_LEX.Storage = (function () {
     save();
   }
 
+  function updateLivePrefs(partial) {
+    state.livePrefs = Object.assign({}, state.livePrefs || createDefaultState().livePrefs, partial);
+    save();
+  }
+
   function exportJSON() {
     return JSON.stringify(state, null, 2);
   }
@@ -392,9 +419,11 @@ window.ORBIT_LEX.Storage = (function () {
   function resetProgress() {
     const customKeep = state.customWords || [];
     const settingsKeep = Object.assign({}, state.settings);
+    const livePrefsKeep = Object.assign({}, state.livePrefs);
     state = createDefaultState();
     state.customWords = customKeep;
     state.settings = settingsKeep;
+    state.livePrefs = livePrefsKeep;
     if (window.ORBIT_LEX.Audio) {
       window.ORBIT_LEX.Audio.setConfig(state.settings);
     }
@@ -412,6 +441,7 @@ window.ORBIT_LEX.Storage = (function () {
     addCustomWord: addCustomWord,
     deleteCustomWord: deleteCustomWord,
     updateSettings: updateSettings,
+    updateLivePrefs: updateLivePrefs,
     exportJSON: exportJSON,
     importJSON: importJSON,
     resetProgress: resetProgress

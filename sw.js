@@ -1,7 +1,7 @@
 /* ==========================================================================
    ORBIT LEX — Service Worker (Offline Support & Fast App Shell Caching)
    ========================================================================== */
-const CACHE_NAME = "orbit-lex-20261226-143058";
+const CACHE_NAME = "orbit-lex-20261230-110108";
 const ASSETS = [
   "./",
   "./index.html",
